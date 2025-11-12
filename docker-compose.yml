@@ -1,0 +1,46 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: analytics
+      POSTGRES_PASSWORD: analytics_pass
+      POSTGRES_DB: analytics_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+  
+  app:
+    build: ./server
+    command: npm run start:dev
+    volumes:
+      - ./server:/usr/src/app
+      - /usr/src/app/node_modules
+    environment:
+      DATABASE_URL: "postgresql://analytics:analytics_pass@postgres:5432/analytics_db"
+      REDIS_URL: "redis://redis:6379"
+    ports:
+     - "3000:3000"
+    depends_on:
+      - postgres
+      - redis
+
+    # A health check can be added to wait for DB readiness
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "analytics", "-d", "analytics_db", "-h", "postgres"]
+      interval: 10s
+      retries: 5
+      start_period: 10s
+      timeout: 5s
+
+volumes:
+  pgdata:
+    

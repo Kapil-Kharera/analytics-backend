@@ -1,0 +1,43 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model App {
+  id        String   @id @default(cuid())
+  name      String
+  owner     String   // email or user id from Google auth later
+  createdAt DateTime @default(now())
+  apiKeys   ApiKey[]
+  events    Event[]
+}
+
+model ApiKey {
+  id        String    @id @default(cuid())
+  key       String    @unique
+  app       App       @relation(fields: [appId], references: [id])
+  appId     String
+  revoked   Boolean   @default(false)
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Event {
+  id         String   @id @default(cuid())
+  app        App      @relation(fields: [appId], references: [id])
+  appId      String
+  eventType  String
+  url        String?
+  referrer   String?
+  device     String?
+  ipAddress  String?
+  timestamp  DateTime
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([appId, eventType, timestamp])
+}
